@@ -45,8 +45,14 @@ config :nerves_ssh,
 # Update regulatory_domain to your 2-letter country code E.g., "US"
 #
 # See https://github.com/nerves-networking/vintage_net for more information
+ssid = System.get_env("NERVES_WIFI_SSID") ||
+  raise("environment variable WIFI_SSID is missing")
+
+psk = System.get_env("NERVES_WIFI_PASSPHRASE") ||
+  raise("environment variable NERVES_WIFI_PASSPHRASE is missing")
+
 config :vintage_net,
-  regulatory_domain: "00",
+  regulatory_domain: "JP", # Japan: JP, US: US, Global: 00, etc
   config: [
     {"usb0", %{type: VintageNetDirect}},
     {"eth0",
@@ -54,7 +60,21 @@ config :vintage_net,
        type: VintageNetEthernet,
        ipv4: %{method: :dhcp}
      }},
-    {"wlan0", %{type: VintageNetWiFi}}
+    # Wi-Fi の 設定
+    {"wlan0",
+     %{
+       type: VintageNetWiFi,
+       vintage_net_wifi: %{
+         networks: [
+           %{
+             key_mgmt: :wpa_psk,
+             ssid: ssid, # Wi-Fi の ID　ー　直書き、もしくは環境変数で渡す
+             psk: psk # Wi-Fi の パスワード　ー　直書き、もしくは環境変数で渡す
+           }
+         ]
+       },
+       ipv4: %{method: :dhcp} # DHCP（IP アドレス等を自動的に割り当て）
+     }}
   ]
 
 config :mdns_lite,
